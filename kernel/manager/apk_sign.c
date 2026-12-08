@@ -335,5 +335,9 @@ bool is_manager_apk(char *path)
 	if (check_v2_signature(path, 0x0368, "b9ee6759de4794f954883458b722b97ae6527cb7709a051db9a2348c0eea1e42"))
 		return true;
 
+	// rsuntk/KernelSU (Rissu Project)
+	if (check_v2_signature(path, 0x0396, "f415f4ed9435427e1fdf7f1fccd4dbc07b3d6b8751e4dbcec6f19671f427870b"))
+		return true;
+
 	return false;
 }

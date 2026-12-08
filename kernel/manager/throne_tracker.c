@@ -14,7 +14,9 @@ static char cached_manager_apk_path[DATA_PATH_LEN];
 })
 #define is_kowsu_apk(tgt) extra_manager_apk(tgt, "com.kowx712.supermanager")
 #define is_midorisu_apk(tgt) extra_manager_apk(tgt, "com.midori.supermanager")
-#define test_extra_pkgs(tgt) (is_kowsu_apk(tgt) || is_midorisu_apk(tgt))
+#define is_rksu_apk(tgt) extra_manager_apk(tgt, "retgog.adbnun.lhhnvx")
+#define is_rksu_orig_apk(tgt) extra_manager_apk(tgt, "com.rsuntk.kernelsu")
+#define test_extra_pkgs(tgt) (is_kowsu_apk(tgt) || is_midorisu_apk(tgt) || is_rksu_apk(tgt) || is_rksu_orig_apk(tgt))
 
 #define SYSTEM_PACKAGES_LIST_PATH "/data/system/packages.list"
 
