@@ -122,10 +122,16 @@ static void put_perm_data(struct perm_data *data)
 	kref_put(&data->ref, release_perm_data);
 }
 
+static void migrate_profile(u32 version, struct app_profile *profile);
+
 int ksu_set_app_profile(struct app_profile *profile)
 {
 	struct perm_data *p, *np;
 	int result = 0;
+
+	if (profile && (profile->version == 2 || profile->version == 3)) {
+		migrate_profile(profile->version, profile);
+	}
 
 	if (!profile_valid(profile)) {
 		pr_err("Failed to set app profile: invalid profile!\n");
