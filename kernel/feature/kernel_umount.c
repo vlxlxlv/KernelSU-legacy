@@ -53,6 +53,20 @@ out:
 }
 #endif
 
+#ifdef CONFIG_KSU_SUSFS
+bool susfs_is_current_ksu_domain(void)
+{
+	return is_ksu_domain();
+}
+EXPORT_SYMBOL(susfs_is_current_ksu_domain);
+
+bool susfs_is_current_zygote_domain(void)
+{
+	return is_zygote(current_cred());
+}
+EXPORT_SYMBOL(susfs_is_current_zygote_domain);
+#endif
+
 static inline void try_umount(const char *mnt, int flags)
 {
 	struct path path;
@@ -109,8 +123,14 @@ static inline int ksu_handle_umount(struct cred *new, const struct cred *old)
 
 	// hostsredirect and getpriority filter tracks this flag
 	set_thread_flag(TIF_KSU_UNMOUNTABLE);
+#ifdef CONFIG_KSU_SUSFS
+	current->susfs_task_state |= TASK_STRUCT_NON_ROOT_USER_APP_PROC;
+#endif
 
 	const struct cred *saved = override_creds(ksu_cred);
+#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
+	susfs_try_umount(new_uid);
+#endif
 
 	struct mount_entry *entry;
 	down_read(&mount_list_lock);
@@ -136,3 +156,23 @@ void __exit ksu_kernel_umount_exit(void)
 {
 	ksu_unregister_feature_handler(KSU_FEATURE_KERNEL_UMOUNT);
 }
+
+#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
+void ksu_try_umount(const char *mnt, bool check_mnt, int flags, uid_t uid)
+{
+	try_umount(mnt, flags);
+}
+EXPORT_SYMBOL(ksu_try_umount);
+
+void susfs_try_umount_all(uid_t uid)
+{
+	struct mount_entry *entry;
+	susfs_try_umount(uid);
+	down_read(&mount_list_lock);
+	list_for_each_entry(entry, &mount_list, list) {
+		try_umount(entry->umountable, entry->flags);
+	}
+	up_read(&mount_list_lock);
+}
+EXPORT_SYMBOL(susfs_try_umount_all);
+#endif

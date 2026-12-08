@@ -19,6 +19,9 @@
 #endif // MODULE
 
 #include "kernel_includes.h"
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs.h>
+#endif
 
 // selinux includes
 #include "avc_ss.h"
@@ -260,6 +263,9 @@ static int __init kernelsu_init(void)
 	}
 
 	// register features
+#ifdef CONFIG_KSU_SUSFS
+	susfs_init();
+#endif
 	ksu_feature_init();
 	ksu_sucompat_init();
 	ksu_kernel_umount_init();
@@ -360,3 +366,209 @@ module_exit(kernelsu_lkm_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("weishu");
 MODULE_DESCRIPTION("Android KernelSU");
+
+#ifdef CONFIG_KSU_SUSFS
+int ksu_susfs_handle_prctl(int option, unsigned long arg2, unsigned long arg3,
+			   unsigned long arg4, unsigned long arg5)
+{
+	if (option != 0xDEADBEEF || current_uid().val != 0)
+		return -ENOSYS;
+
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+	if (arg2 == CMD_SUSFS_ADD_SUS_PATH) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_sus_path)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_add_sus_path((struct st_susfs_sus_path __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+	if (arg2 == CMD_SUSFS_ADD_SUS_MOUNT) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_sus_mount)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_add_sus_mount((struct st_susfs_sus_mount __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
+	if (arg2 == CMD_SUSFS_ADD_SUS_KSTAT) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_sus_kstat)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_add_sus_kstat((struct st_susfs_sus_kstat __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+	if (arg2 == CMD_SUSFS_UPDATE_SUS_KSTAT) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_sus_kstat)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_update_sus_kstat((struct st_susfs_sus_kstat __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+	if (arg2 == CMD_SUSFS_ADD_SUS_KSTAT_STATICALLY) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_sus_kstat)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_add_sus_kstat((struct st_susfs_sus_kstat __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
+	if (arg2 == CMD_SUSFS_ADD_TRY_UMOUNT) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_try_umount)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_add_try_umount((struct st_susfs_try_umount __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+	if (arg2 == CMD_SUSFS_RUN_UMOUNT_FOR_CURRENT_MNT_NS) {
+		susfs_run_try_umount_for_current_mnt_ns();
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME
+	if (arg2 == CMD_SUSFS_SET_UNAME) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_uname)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_set_uname((struct st_susfs_uname __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
+	if (arg2 == CMD_SUSFS_ENABLE_LOG) {
+		int error = 0;
+		if (arg3 != 0 && arg3 != 1)
+			return 0;
+		susfs_set_log(arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+	if (arg2 == CMD_SUSFS_SET_CMDLINE_OR_BOOTCONFIG) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, SUSFS_FAKE_CMDLINE_OR_BOOTCONFIG_SIZE) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_set_cmdline_or_bootconfig((char __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+#ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
+	if (arg2 == CMD_SUSFS_ADD_OPEN_REDIRECT) {
+		int error = 0;
+		if (!access_ok(VERIFY_READ, (void __user *)arg3, sizeof(struct st_susfs_open_redirect)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = susfs_add_open_redirect((struct st_susfs_open_redirect __user *)arg3);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+#endif
+	if (arg2 == CMD_SUSFS_SHOW_VERSION) {
+		int error = 0;
+		int len = strlen(SUSFS_VERSION);
+		if (!access_ok(VERIFY_WRITE, (void __user *)arg3, len + 1) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = copy_to_user((void __user *)arg3, SUSFS_VERSION, len + 1);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+	if (arg2 == CMD_SUSFS_SHOW_ENABLED_FEATURES) {
+		int error = 0;
+		u64 enabled_features = 0;
+		if (!access_ok(VERIFY_WRITE, (void __user *)arg3, sizeof(u64)) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+		enabled_features |= (1ULL << 0);
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
+		enabled_features |= (1ULL << 1);
+#endif
+#ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
+		enabled_features |= (1ULL << 2);
+#endif
+#ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT
+		enabled_features |= (1ULL << 3);
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
+		enabled_features |= (1ULL << 4);
+#endif
+#ifdef CONFIG_KSU_SUSFS_SUS_OVERLAYFS
+		enabled_features |= (1ULL << 5);
+#endif
+#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
+		enabled_features |= (1ULL << 6);
+#endif
+#ifdef CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT
+		enabled_features |= (1ULL << 7);
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME
+		enabled_features |= (1ULL << 8);
+#endif
+#ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
+		enabled_features |= (1ULL << 9);
+#endif
+#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+		enabled_features |= (1ULL << 10);
+#endif
+#ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+		enabled_features |= (1ULL << 11);
+#endif
+#ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
+		enabled_features |= (1ULL << 12);
+#endif
+#ifdef CONFIG_KSU_SUSFS_HAS_MAGIC_MOUNT
+		enabled_features |= (1ULL << 14);
+#endif
+		error = copy_to_user((void __user *)arg3, &enabled_features, sizeof(enabled_features));
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+	if (arg2 == CMD_SUSFS_SHOW_VARIANT) {
+		int error = 0;
+		int len = strlen(SUSFS_VARIANT);
+		if (!access_ok(VERIFY_WRITE, (void __user *)arg3, len + 1) ||
+		    !access_ok(VERIFY_WRITE, (void __user *)arg5, sizeof(error)))
+			return 0;
+		error = copy_to_user((void __user *)arg3, SUSFS_VARIANT, len + 1);
+		if (copy_to_user((void __user *)arg5, &error, sizeof(error)))
+			pr_info("susfs: copy_to_user() failed\n");
+		return 0;
+	}
+	return -ENOSYS;
+}
+EXPORT_SYMBOL(ksu_susfs_handle_prctl);
+#endif
